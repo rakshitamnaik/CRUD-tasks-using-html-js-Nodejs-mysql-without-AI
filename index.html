@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>CRUD User Management</title>
+        <script src="script.js" defer></script>
+        <style>
+            :root {
+                --primary: #2563eb;
+                --primary-dark: #1d4ed8;
+                --background: #f1f5f9;
+                --surface: #ffffff;
+                --border: #e2e8f0;
+                --text: #0f172a;
+                --muted: #64748b;
+                --danger: #b91c1c;
+            }
+            * { box-sizing: border-box; }
+            body {
+                max-width: 1100px;
+                margin: 0 auto;
+                padding: 32px 20px;
+                font-family: Inter, Arial, sans-serif;
+                color: var(--text);
+                background: var(--background);
+            }
+            h1, h2 { margin-top: 0; }
+            form { display: grid; gap: 12px; }
+            input, button, select { box-sizing: border-box; }
+            input, select {
+                padding: 11px 12px;
+                border: 1px solid var(--border);
+                border-radius: 8px;
+                background: var(--surface);
+            }
+            button { cursor: pointer; }
+            #status.error { color: var(--danger); }
+            #status.success { color: #166534; }
+            section { margin-top: 24px; }
+            nav {
+                display: flex;
+                gap: 8px;
+                margin-bottom: 24px;
+                padding: 6px;
+                width: fit-content;
+                border: 1px solid var(--border);
+                border-radius: 10px;
+                background: var(--surface);
+            }
+            nav button {
+                border: 0;
+                border-radius: 7px;
+                padding: 10px 14px;
+                background: transparent;
+                color: var(--muted);
+                font-weight: 700;
+            }
+            nav button.active {
+                background: var(--primary);
+                color: white;
+            }
+            .registration-card,
+            .users-card {
+                border: 1px solid var(--border);
+                border-radius: 14px;
+                background: var(--surface);
+                box-shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
+            }
+            .registration-card { max-width: 520px; padding: 28px; }
+            .users-card { padding: 24px; }
+            .users-header {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 16px;
+            }
+            #userCount { color: var(--muted); margin: 6px 0 0; }
+            .summary-grid {
+                display: grid;
+                grid-template-columns: repeat(3, 1fr);
+                gap: 12px;
+                margin: 20px 0;
+            }
+            .summary-card {
+                border: 1px solid var(--border);
+                border-radius: 10px;
+                padding: 14px;
+                background: #f8fafc;
+            }
+            .summary-card span {
+                display: block;
+                color: var(--muted);
+                font-size: 13px;
+            }
+            .summary-card strong {
+                display: block;
+                margin-top: 4px;
+                font-size: 24px;
+            }
+            .toolbar {
+                display: flex;
+                align-items: center;
+                gap: 10px;
+                margin: 12px 0;
+                flex-wrap: wrap;
+            }
+            .search-wrap {
+                position: relative;
+                flex: 1;
+                min-width: 220px;
+            }
+            .search-wrap input { width: 100%; padding-right: 82px; }
+            .clear-search {
+                position: absolute;
+                right: 8px;
+                top: 50%;
+                display: none;
+                transform: translateY(-50%);
+                border: 0;
+                padding: 5px 7px;
+                color: var(--muted);
+                background: transparent;
+            }
+            .clear-search.visible { display: block; }
+            .action-button {
+                min-height: 42px;
+                border: 1px solid var(--border);
+                border-radius: 8px;
+                padding: 9px 12px;
+                background: var(--surface);
+                color: var(--text);
+                font-weight: 700;
+            }
+            .action-button.primary {
+                border-color: var(--primary);
+                background: var(--primary);
+                color: white;
+            }
+            .action-button.primary:hover { background: var(--primary-dark); }
+            .sort-button {
+                border: 0;
+                background: transparent;
+                padding: 0;
+                font: inherit;
+                font-weight: bold;
+            }
+            .sort-button::after { content: " ↕"; color: #94a3b8; }
+            .sort-button.active::after { content: " ↑"; color: var(--primary); }
+            .sort-button.active.desc::after { content: " ↓"; color: var(--primary); }
+            .table-wrap {
+                overflow-x: auto;
+                border: 1px solid var(--border);
+                border-radius: 10px;
+            }
+            table { width: 100%; border-collapse: collapse; }
+            th, td {
+                padding: 13px 12px;
+                border-bottom: 1px solid var(--border);
+                text-align: left;
+            }
+            th { background: #f8fafc; color: #475569; }
+            tbody tr { transition: background 120ms ease; }
+            tbody tr:hover { background: #f8fafc; }
+            tbody tr:last-child td { border-bottom: 0; }
+            .user-cell { display: flex; align-items: center; gap: 10px; }
+            .avatar {
+                display: grid;
+                width: 38px;
+                height: 38px;
+                place-items: center;
+                border-radius: 50%;
+                background: #dbeafe;
+                color: var(--primary-dark);
+                font-weight: 800;
+            }
+            .email-link { color: var(--primary); text-decoration: none; }
+            .view-button {
+                border: 1px solid var(--border);
+                border-radius: 7px;
+                padding: 7px 10px;
+                background: white;
+                color: var(--primary);
+                font-weight: 700;
+            }
+            #usersStatus.error { color: var(--danger); }
+            .pagination {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                gap: 12px;
+                margin-top: 14px;
+            }
+            .page-buttons { display: flex; gap: 6px; }
+            .pagination select { min-width: 72px; }
+            .empty-state { text-align: center; color: var(--muted); padding: 35px 12px !important; }
+            .modal {
+                position: fixed;
+                inset: 0;
+                display: none;
+                place-items: center;
+                padding: 20px;
+                background: rgba(15, 23, 42, 0.45);
+            }
+            .modal.open { display: grid; }
+            .modal-card {
+                width: min(420px, 100%);
+                border-radius: 12px;
+                padding: 24px;
+                background: white;
+                box-shadow: 0 20px 60px rgba(15, 23, 42, 0.25);
+            }
+            .modal-card dl { display: grid; grid-template-columns: 80px 1fr; gap: 10px; }
+            .modal-card dt { color: var(--muted); }
+            .modal-card dd { margin: 0; word-break: break-word; }
+            @media (max-width: 700px) {
+                body { padding: 20px 12px; }
+                .summary-grid { grid-template-columns: 1fr; }
+                .users-header { align-items: flex-start; }
+                .pagination { align-items: flex-start; flex-direction: column; }
+            }
+            .page { display: none; }
+            .page.active { display: block; }
+        </style>
+    </head>
+    <body>
+        <h1>CRUD User Management</h1>
+        <nav aria-label="Page sections">
+            <button class="active" type="button" onclick="showPage('registration')">Registration</button>
+            <button type="button" onclick="showPage('users')">Registered Users</button>
+        </nav>
+
+        <main>
+            <section id="registration" class="page active">
+                <div class="registration-card">
+                    <h2>Register</h2>
+                    <form id="regId" method="post" onsubmit="validateForm(); return false;">
+                        <input type="text" name="firstName" id="firstName" placeholder="First name" required>
+                        <input type="text" name="lastName" id="lastName" placeholder="Last name" required>
+                        <input type="email" name="email" id="emailId" placeholder="Email address" required>
+                        <input type="password" name="password" id="password" placeholder="Password" minlength="6" required>
+                        <button class="action-button primary" type="submit">Create Account</button>
+                    </form>
+                    <p id="status" role="status" aria-live="polite"></p>
+                </div>
+            </section>
+
+            <section id="users" class="page">
+                <div class="users-card">
+                    <div class="users-header">
+                        <div>
+                            <h2>Registered Users</h2>
+                            <p id="userCount">Loading users...</p>
+                        </div>
+                        <button class="action-button" type="button" id="exportUsers">Export CSV</button>
+                    </div>
+
+                    <div class="summary-grid">
+                        <div class="summary-card"><span>Total users</span><strong id="totalUsers">-</strong></div>
+                        <div class="summary-card"><span>Visible now</span><strong id="visibleUsers">-</strong></div>
+                        <div class="summary-card"><span>Current page</span><strong id="currentPage">-</strong></div>
+                    </div>
+
+                    <div class="toolbar">
+                        <div class="search-wrap">
+                            <input id="userSearch" type="search" placeholder="Search name or email..." aria-label="Search users">
+                            <button class="clear-search" id="clearSearch" type="button">Clear</button>
+                        </div>
+                        <button class="action-button" type="button" id="refreshUsers">Refresh</button>
+                    </div>
+                    <p id="usersStatus" role="status" aria-live="polite"></p>
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th><button class="sort-button" type="button" data-sort="id">ID</button></th>
+                                    <th><button class="sort-button" type="button" data-sort="firstName">User</button></th>
+                                    <th><button class="sort-button" type="button" data-sort="email">Email</button></th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="usersTableBody"></tbody>
+                        </table>
+                    </div>
+                    <div class="pagination">
+                        <label>Rows
+                            <select id="pageSize">
+                                <option value="5">5</option>
+                                <option value="10" selected>10</option>
+                                <option value="20">20</option>
+                            </select>
+                        </label>
+                        <span id="pageInfo"></span>
+                        <div class="page-buttons">
+                            <button class="action-button" type="button" id="previousPage">Previous</button>
+                            <button class="action-button" type="button" id="nextPage">Next</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <div class="modal" id="userModal" role="dialog" aria-modal="true" aria-labelledby="modalName">
+            <div class="modal-card">
+                <h2 id="modalName">User details</h2>
+                <dl>
+                    <dt>ID</dt><dd id="modalId"></dd>
+                    <dt>Name</dt><dd id="modalFullName"></dd>
+                    <dt>Email</dt><dd id="modalEmail"></dd>
+                </dl>
+                <button class="action-button" type="button" id="closeModal">Close</button>
+            </div>
+        </div>
+
+        <script>
+            function showPage(pageId) {
+                document.querySelectorAll(".page").forEach((page) => {
+                    page.classList.toggle("active", page.id === pageId);
+                });
+                document.querySelectorAll("nav button").forEach((button) => {
+                    button.classList.toggle(
+                        "active",
+                        button.textContent.trim().toLowerCase().includes(pageId === "users" ? "registered" : "registration")
+                    );
+                });
+
+                if (pageId === "users") {
+                    getUsers();
+                }
+            }
+        </script>
+    </body>
+</html>

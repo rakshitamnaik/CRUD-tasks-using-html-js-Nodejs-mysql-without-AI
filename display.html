@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>JavaScript Display & Dialog Practice</title>
+  <style>
+    body { font-family: sans-serif; max-width: 600px; margin: 40px auto; line-height: 1.6; }
+    button { display: block; margin: 8px 0; padding: 8px 14px; cursor: pointer; }
+    #output { padding: 12px; background: #f4f4f4; border-left: 4px solid #333; margin-bottom: 20px; }
+  </style>
+</head>
+<body>
+
+  <h2>JS Display & Dialog Functions</h2>
+  
+  <!-- Output Area for innerHTML and textContent -->
+  <div id="output">Output will appear here...</div>
+
+  <!-- Buttons to test each method -->
+  <button onclick="testInnerHTML()">1. Test innerHTML (with HTML tags)</button>
+  <button onclick="testTextContent()">2. Test textContent (plain text only)</button>
+  <button onclick="testConsole()">3. Test console.log() & console.table()</button>
+  <button onclick="testAlert()">4. Test alert()</button>
+  <button onclick="testConfirm()">5. Test confirm()</button>
+  <button onclick="testPrompt()">6. Test prompt()</button>
+  <button onclick="testDocumentWrite()">7. Test document.write() (Overwrites page!)</button>
+  <button onclick="window.print()">8. Test window.print()</button>
+
+  <script>
+    const outputBox = document.getElementById("output");
+
+    // 1. innerHTML: Parses and renders HTML markup
+    function testInnerHTML() {
+      outputBox.innerHTML = "<strong>Success!</strong> Rendered using <em>innerHTML</em>.";
+    }
+
+    // 2. textContent: Renders raw text safely without executing HTML tags
+    function testTextContent() {
+      outputBox.textContent = "<strong>Note:</strong> Tags are shown as plain text with textContent.";
+    }
+
+    // 3. console.log(): Prints to Developer Tools (Press F12 -> Console tab)
+    function testConsole() {
+      const user = { name: "Alex", role: "Developer", score: 98 };
+      console.log("Single value:", user.name);
+      console.table(user); // Displays object in a neat table
+      outputBox.textContent = "Check your browser Console (F12) to see the output!";
+    }
+
+    // 4. alert(): Displays a simple pop-up message
+    function testAlert() {
+      alert("Hello! This is a standard alert() box.");
+    }
+
+    // 5. confirm(): Returns true (OK) or false (Cancel)
+    function testConfirm() {
+      const choice = confirm("Do you want to proceed?");
+      outputBox.textContent = choice 
+        ? "You clicked OK (true)." 
+        : "You clicked Cancel (false).";
+    }
+
+    // 6. prompt(): Collects user text input (always returns a string or null)
+    function testPrompt() {
+      const ageInput = prompt("Enter your age:", "20");
+
+      if (ageInput === null) {
+        outputBox.textContent = "Prompt canceled.";
+      } else {
+        // Convert string input to a number before doing math
+        const age = Number(ageInput);
+        if (!Number.isInteger(age) || age < 0 || age > 120) {
+          outputBox.textContent = "Please enter a valid age from 0 to 120.";
+        } else {
+          outputBox.textContent = `Next year, you will be ${age + 1} years old!`;
+        }
+      }
+    }
+
+    // 7. document.write(): Overwrites the entire page if called after page load
+    function testDocumentWrite() {
+      document.write("<h2>Page overwritten!</h2><p>Refresh the browser to bring the buttons back.</p>");
+    }
+  </script>
+
+</body>
+</html>
