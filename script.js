@@ -1,3 +1,7 @@
+const API_BASE = window.location.protocol === "file:"
+    ? "http://127.0.0.1:3000"
+    : "";
+
 async function validateForm() {
     const submitButton = document.querySelector("#regId button[type='submit']");
     const status = document.getElementById("status");
@@ -20,14 +24,12 @@ async function validateForm() {
         return false;
     }
 
-    console.log("Submitted user data:", userData);
-
     submitButton.disabled = true;
     status.textContent = "Registering...";
     status.className = "";
 
     try {
-        const response = await fetch("http://localhost:3000/register", {
+        const response = await fetch(`${API_BASE}/register`, {
             method: "POST",
             headers: {
                 "Content-Type": "application/json"
@@ -45,10 +47,12 @@ async function validateForm() {
             return false;
         }
 
-        status.textContent = result.message || "User registered successfully.";
-        status.className = "success";
         document.getElementById("regId").reset();
-        await getUsers();
+        status.textContent = "User registered successfully.";
+        status.className = "success";
+        status.style.display = "block";
+        status.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        getUsers();
     } catch (_error) {
         status.textContent = "Could not connect to the server.";
         status.className = "error";
@@ -85,7 +89,7 @@ async function getUsers() {
     }
 
     try {
-        const response = await fetch("http://localhost:3000/users");
+        const response = await fetch(`${API_BASE}/users`);
         const users = await response.json().catch(() => []);
 
         if (!response.ok) {
@@ -199,12 +203,25 @@ function applyUserFilters() {
             emailCell.appendChild(emailLink);
 
             const actionCell = document.createElement("td");
+            const actionButtons = document.createElement("div");
+            actionButtons.className = "action-buttons";
             const viewButton = document.createElement("button");
             viewButton.className = "view-button";
             viewButton.type = "button";
             viewButton.dataset.userId = user.id;
             viewButton.textContent = "View";
-            actionCell.appendChild(viewButton);
+            const editButton = document.createElement("button");
+            editButton.className = "view-button edit-button";
+            editButton.type = "button";
+            editButton.dataset.editId = user.id;
+            editButton.textContent = "Edit";
+            const deleteButton = document.createElement("button");
+            deleteButton.className = "view-button delete-button";
+            deleteButton.type = "button";
+            deleteButton.dataset.deleteId = user.id;
+            deleteButton.textContent = "Delete";
+            actionButtons.append(viewButton, editButton, deleteButton);
+            actionCell.appendChild(actionButtons);
 
             row.append(idCell, nameCell, emailCell, actionCell);
             tableBody.appendChild(row);
@@ -213,6 +230,12 @@ function applyUserFilters() {
 
     tableBody.querySelectorAll("[data-user-id]").forEach((button) => {
         button.addEventListener("click", () => openUserModal(Number(button.dataset.userId)));
+    });
+    tableBody.querySelectorAll("[data-edit-id]").forEach((button) => {
+        button.addEventListener("click", () => openEditModal(Number(button.dataset.editId)));
+    });
+    tableBody.querySelectorAll("[data-delete-id]").forEach((button) => {
+        button.addEventListener("click", () => deleteUser(Number(button.dataset.deleteId)));
     });
 
     if (userCount) {
@@ -249,6 +272,83 @@ function openUserModal(id) {
     document.getElementById("userModal").classList.add("open");
 }
 
+function openEditModal(id) {
+    const user = userTableState.users.find((item) => Number(item.id) === id);
+    if (!user) return;
+
+    document.getElementById("editUserId").value = user.id;
+    document.getElementById("editFirstName").value = user.firstName;
+    document.getElementById("editLastName").value = user.lastName;
+    document.getElementById("editEmail").value = user.email;
+    document.getElementById("editPassword").value = "";
+    document.getElementById("editStatus").textContent = "";
+    document.getElementById("editStatus").className = "";
+    document.getElementById("editModal").classList.add("open");
+}
+
+async function updateUser(event) {
+    event.preventDefault();
+    const id = document.getElementById("editUserId").value;
+    const status = document.getElementById("editStatus");
+    const password = document.getElementById("editPassword").value;
+    const payload = {
+        firstName: document.getElementById("editFirstName").value.trim(),
+        lastName: document.getElementById("editLastName").value.trim(),
+        email: document.getElementById("editEmail").value.trim(),
+        password
+    };
+
+    if (!payload.firstName || !payload.lastName || !payload.email) {
+        status.textContent = "First name, last name, and email are required.";
+        status.className = "error";
+        return;
+    }
+    if (password && password.length < 6) {
+        status.textContent = "Password must be at least 6 characters.";
+        status.className = "error";
+        return;
+    }
+
+    status.textContent = "Saving...";
+    status.className = "";
+    try {
+        const response = await fetch(`${API_BASE}/users/${id}`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+        });
+        const result = await response.json().catch(() => ({ message: "Invalid server response." }));
+        if (!response.ok) throw new Error(result.message || "Update failed.");
+
+        status.textContent = result.message;
+        status.className = "success";
+        await getUsers();
+        setTimeout(() => document.getElementById("editModal").classList.remove("open"), 500);
+    } catch (error) {
+        status.textContent = error.message || "Could not update the user.";
+        status.className = "error";
+    }
+}
+
+async function deleteUser(id) {
+    const user = userTableState.users.find((item) => Number(item.id) === id);
+    if (!user || !confirm(`Delete ${user.firstName} ${user.lastName}?`)) return;
+
+    try {
+        const response = await fetch(`${API_BASE}/users/${id}`, { method: "DELETE" });
+        const result = await response.json().catch(() => ({ message: "Invalid server response." }));
+        if (!response.ok) throw new Error(result.message || "Delete failed.");
+
+        document.getElementById("usersStatus").textContent = result.message;
+        document.getElementById("usersStatus").className = "success";
+        await getUsers();
+    } catch (error) {
+        document.getElementById("usersStatus").textContent =
+            error.message || "Could not delete the user.";
+        document.getElementById("usersStatus").className = "error";
+    }
+}
+
 function exportUsersCsv() {
     const users = getFilteredUsers();
     if (users.length === 0) return;
@@ -270,6 +370,14 @@ function exportUsersCsv() {
 
 window.addEventListener("DOMContentLoaded", () => {
     getUsers();
+
+    const registrationForm = document.getElementById("regId");
+    if (registrationForm) {
+        registrationForm.addEventListener("submit", (event) => {
+            event.preventDefault();
+            validateForm();
+        });
+    }
 
     const searchInput = document.getElementById("userSearch");
     const clearSearch = document.getElementById("clearSearch");
@@ -328,8 +436,15 @@ window.addEventListener("DOMContentLoaded", () => {
 
     const modal = document.getElementById("userModal");
     const closeModal = document.getElementById("closeModal");
+    const editModal = document.getElementById("editModal");
+    const closeEditModal = document.getElementById("closeEditModal");
+    document.getElementById("editUserForm").addEventListener("submit", updateUser);
     closeModal.addEventListener("click", () => modal.classList.remove("open"));
     modal.addEventListener("click", (event) => {
         if (event.target === modal) modal.classList.remove("open");
+    });
+    closeEditModal.addEventListener("click", () => editModal.classList.remove("open"));
+    editModal.addEventListener("click", (event) => {
+        if (event.target === editModal) editModal.classList.remove("open");
     });
 });

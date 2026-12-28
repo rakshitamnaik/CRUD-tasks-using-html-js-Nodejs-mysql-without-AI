@@ -37,6 +37,28 @@
             button { cursor: pointer; }
             #status.error { color: var(--danger); }
             #status.success { color: #166534; }
+            #status {
+                min-height: 24px;
+                margin: 4px 0 0;
+                padding: 0;
+                font-weight: 700;
+            }
+            #status.success {
+                border: 1px solid #bbf7d0;
+                border-radius: 8px;
+                padding: 10px 12px;
+                background: #f0fdf4;
+                display: block;
+            }
+            #status.error {
+                border: 1px solid #fecaca;
+                border-radius: 8px;
+                padding: 10px 12px;
+                background: #fef2f2;
+                display: block;
+            }
+            #editStatus.error { color: var(--danger); }
+            #editStatus.success { color: #166534; }
             section { margin-top: 24px; }
             nav {
                 display: flex;
@@ -183,6 +205,10 @@
                 color: var(--primary);
                 font-weight: 700;
             }
+            .edit-button { color: #0f766e; }
+            .delete-button { color: var(--danger); }
+            .action-buttons { display: flex; gap: 6px; }
+            .modal-card form { margin-top: 14px; }
             #usersStatus.error { color: var(--danger); }
             .pagination {
                 display: flex;
@@ -234,14 +260,14 @@
             <section id="registration" class="page active">
                 <div class="registration-card">
                     <h2>Register</h2>
-                    <form id="regId" method="post" onsubmit="validateForm(); return false;">
+                    <form id="regId" method="post">
                         <input type="text" name="firstName" id="firstName" placeholder="First name" required>
                         <input type="text" name="lastName" id="lastName" placeholder="Last name" required>
                         <input type="email" name="email" id="emailId" placeholder="Email address" required>
                         <input type="password" name="password" id="password" placeholder="Password" minlength="6" required>
                         <button class="action-button primary" type="submit">Create Account</button>
                     </form>
-                    <p id="status" role="status" aria-live="polite"></p>
+                    <p id="status" role="alert" aria-live="polite"></p>
                 </div>
             </section>
 
@@ -309,6 +335,24 @@
                     <dt>Email</dt><dd id="modalEmail"></dd>
                 </dl>
                 <button class="action-button" type="button" id="closeModal">Close</button>
+            </div>
+        </div>
+
+        <div class="modal" id="editModal" role="dialog" aria-modal="true" aria-labelledby="editModalTitle">
+            <div class="modal-card">
+                <h2 id="editModalTitle">Edit user</h2>
+                <form id="editUserForm">
+                    <input type="hidden" id="editUserId">
+                    <input type="text" id="editFirstName" placeholder="First name" minlength="1" maxlength="50" required>
+                    <input type="text" id="editLastName" placeholder="Last name" minlength="1" maxlength="50" required>
+                    <input type="email" id="editEmail" placeholder="Email address" maxlength="255" required>
+                    <input type="password" id="editPassword" placeholder="New password (optional)" minlength="6">
+                    <div class="action-buttons">
+                        <button class="action-button primary" type="submit">Save changes</button>
+                        <button class="action-button" type="button" id="closeEditModal">Cancel</button>
+                    </div>
+                </form>
+                <p id="editStatus" role="status" aria-live="polite"></p>
             </div>
         </div>
 
